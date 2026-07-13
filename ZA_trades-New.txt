@@ -1,0 +1,17 @@
+{
+  "equity": 10000,
+  "totalPL": 0,
+  "trades": {
+    "open": [],
+    "pending": [],
+    "history": []
+  },
+  "currentSymbol": "BTCUSDT",
+  "currentInterval": "1h",
+  "currentPrice": 64442.78,
+  "settings": {
+    "leverage": 10,
+    "sizeMode": "usd",
+    "sizeValue": 100
+  }
+}
