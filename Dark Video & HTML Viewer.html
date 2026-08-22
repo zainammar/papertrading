@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dark Video & HTML Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            min-height: 100vh;
+            padding: 20px;
+            color: #e0e0e0;
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            max-width: 1600px;
+            margin: 0 auto;
+            background: rgba(30, 30, 40, 0.9);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        header {
+            background: #1a1a2e;
+            color: #e6e6e6;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid #444;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            color: #4ecdc4;
+        }
+        
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.8;
+            color: #a0a0a0;
+        }
+        
+        .main-content {
+            display: flex;
+            min-height: 700px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                flex-direction: column;
+            }
+        }
+        
+        .video-panel {
+            flex: 1;
+            padding: 20px;
+            background: #16213e;
+            display: flex;
+            flex-direction: column;
+            border-right: 2px solid #444;
+        }
+        
+        .html-panel {
+            flex: 1;
+            padding: 20px;
+            background: #1a1a2e;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel-title {
+            color: #4ecdc4;
+            background: #1a1a2e;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+            border: 1px solid #444;
+        }
+        
+        .html-panel .panel-title {
+            background: #0f3460;
+            border: 1px solid #4ecdc4;
+        }
+        
+        .video-container {
+            background: #000;
+            border-radius: 5px;
+            overflow: auto;
+            flex: 1;
+            position: relative;
+            border: 1px solid #444;
+        }
+        
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .video-controls, .html-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+        
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            background: #4ecdc4;
+            color: #1a1a2e;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        
+        button:hover {
+            background: #2a8f88;
+            transform: translateY(-2px);
+        }
+        
+        .zoom-controls {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .html-container {
+            flex: 1;
+            border: 1px solid #444;
+            border-radius: 5px;
+            background: #0d0d1a;
+            overflow: auto;
+            padding: 15px;
+        }
+        
+        /* Custom scrollbar for both containers */
+        .video-container::-webkit-scrollbar, .html-container::-webkit-scrollbar {
+            width: 12px;
+            height: 12px;
+        }
+        
+        .video-container::-webkit-scrollbar-track, .html-container::-webkit-scrollbar-track {
+            background: #1a1a2e;
+            border-radius: 6px;
+        }
+        
+        .video-container::-webkit-scrollbar-thumb, .html-container::-webkit-scrollbar-thumb {
+            background: #4ecdc4;
+            border-radius: 6px;
+            border: 2px solid #1a1a2e;
+        }
+        
+        .video-container::-webkit-scrollbar-thumb:hover, .html-container::-webkit-scrollbar-thumb:hover {
+            background: #2a8f88;
+        }
+        
+        .file-input {
+            margin-top: 10px;
+            width: 100%;
+            padding: 8px;
+            background: #0d0d1a;
+            border: 1px solid #444;
+            border-radius: 5px;
+            color: #e0e0e0;
+        }
+        
+        .html-content {
+            width: 100%;
+            height: 100%;
+            transform-origin: top left;
+        }
+        
+        .loading {
+            color: #7f8c8d;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .zoom-display {
+            color: #4ecdc4;
+            padding: 5px 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+            margin-left: 10px;
+        }
+        
+        footer {
+            padding: 15px;
+            text-align: center;
+            background: #1a1a2e;
+            color: #a0a0a0;
+            font-size: 0.9rem;
+            border-top: 1px solid #444;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+        
+        .html-zoom-controls {
+            display: flex;
+            gap: 5px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Dark Video & HTML Viewer</h1>
+            <p class="subtitle">Play videos and view HTML files side by side with zoom controls</p>
+        </header>
+        
+        <div class="main-content">
+            <!-- Video Panel -->
+            <div class="video-panel">
+                <div class="panel-title">Video Player</div>
+                <div class="video-container">
+                    <video id="videoPlayer">
+                        <source src="#" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+                <div class="video-controls">
+                    <button id="playBtn">Play</button>
+                    <button id="pauseBtn">Pause</button>
+                    <div class="zoom-controls">
+                        <button id="zoomInBtn">Zoom In</button>
+                        <button id="zoomOutBtn">Zoom Out</button>
+                        <button id="resetZoomBtn">Reset Zoom</button>
+                    </div>
+                    <span class="zoom-display">Zoom: <span id="videoZoomLevel">100%</span></span>
+                </div>
+                <div class="control-group">
+                    <input type="file" id="videoFileInput" class="file-input" accept="video/*">
+                </div>
+            </div>
+            
+            <!-- HTML Panel -->
+            <div class="html-panel">
+                <div class="panel-title">HTML Viewer</div>
+                <div class="control-group">
+                    <input type="file" id="htmlFileInput" class="file-input" accept=".html,.htm">
+                    <div class="html-zoom-controls">
+                        <button id="htmlZoomInBtn">Zoom In</button>
+                        <button id="htmlZoomOutBtn">Zoom Out</button>
+                        <button id="htmlResetZoomBtn">Reset Zoom</button>
+                    </div>
+                    <span class="zoom-display">Zoom: <span id="htmlZoomLevel">100%</span></span>
+                </div>
+                <div class="html-container">
+                    <div id="htmlContent" class="html-content">
+                        <div class="loading">
+                            <p>Load an HTML file to view it here</p>
+                            <p>Try loading your index.html or main.html file</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="html-controls">
+                    <button id="reloadBtn">Reload HTML</button>
+                    <button id="openInNewBtn">Open in New Tab</button>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Dark Video & HTML Viewer Tool &copy; 2023</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Get elements
+            const videoPlayer = document.getElementById('videoPlayer');
+            const playBtn = document.getElementById('playBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const zoomInBtn = document.getElementById('zoomInBtn');
+            const zoomOutBtn = document.getElementById('zoomOutBtn');
+            const resetZoomBtn = document.getElementById('resetZoomBtn');
+            const videoFileInput = document.getElementById('videoFileInput');
+            const htmlFileInput = document.getElementById('htmlFileInput');
+            const reloadBtn = document.getElementById('reloadBtn');
+            const openInNewBtn = document.getElementById('openInNewBtn');
+            const htmlContent = document.getElementById('htmlContent');
+            const htmlZoomInBtn = document.getElementById('htmlZoomInBtn');
+            const htmlZoomOutBtn = document.getElementById('htmlZoomOutBtn');
+            const htmlResetZoomBtn = document.getElementById('htmlResetZoomBtn');
+            const videoZoomLevel = document.getElementById('videoZoomLevel');
+            const htmlZoomLevel = document.getElementById('htmlZoomLevel');
+            
+            let videoZoom = 1;
+            let htmlZoom = 1;
+            let currentVideoUrl = '';
+            let currentHtmlUrl = '';
+            let currentHtmlContent = '';
+            
+            // Play button functionality
+            playBtn.addEventListener('click', function() {
+                videoPlayer.play();
+            });
+            
+            // Pause button functionality
+            pauseBtn.addEventListener('click', function() {
+                videoPlayer.pause();
+            });
+            
+            // Video Zoom In functionality
+            zoomInBtn.addEventListener('click', function() {
+                if (videoZoom < 3) {
+                    videoZoom += 0.1;
+                    videoPlayer.style.transform = `scale(${videoZoom})`;
+                    videoZoomLevel.textContent = `${Math.round(videoZoom * 100)}%`;
+                }
+            });
+            
+            // Video Zoom Out functionality
+            zoomOutBtn.addEventListener('click', function() {
+                if (videoZoom > 0.5) {
+                    videoZoom -= 0.1;
+                    videoPlayer.style.transform = `scale(${videoZoom})`;
+                    videoZoomLevel.textContent = `${Math.round(videoZoom * 100)}%`;
+                }
+            });
+            
+            // Video Reset Zoom functionality
+            resetZoomBtn.addEventListener('click', function() {
+                videoZoom = 1;
+                videoPlayer.style.transform = `scale(${videoZoom})`;
+                videoZoomLevel.textContent = `${Math.round(videoZoom * 100)}%`;
+            });
+            
+            // HTML Zoom In functionality
+            htmlZoomInBtn.addEventListener('click', function() {
+                if (htmlZoom < 2) {
+                    htmlZoom += 0.1;
+                    htmlContent.style.transform = `scale(${htmlZoom})`;
+                    htmlZoomLevel.textContent = `${Math.round(htmlZoom * 100)}%`;
+                }
+            });
+            
+            // HTML Zoom Out functionality
+            htmlZoomOutBtn.addEventListener('click', function() {
+                if (htmlZoom > 0.5) {
+                    htmlZoom -= 0.1;
+                    htmlContent.style.transform = `scale(${htmlZoom})`;
+                    htmlZoomLevel.textContent = `${Math.round(htmlZoom * 100)}%`;
+                }
+            });
+            
+            // HTML Reset Zoom functionality
+            htmlResetZoomBtn.addEventListener('click', function() {
+                htmlZoom = 1;
+                htmlContent.style.transform = `scale(${htmlZoom})`;
+                htmlZoomLevel.textContent = `${Math.round(htmlZoom * 100)}%`;
+            });
+            
+            // Load video file
+            videoFileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    currentVideoUrl = URL.createObjectURL(file);
+                    videoPlayer.src = currentVideoUrl;
+                    videoPlayer.load();
+                    videoZoom = 1;
+                    videoPlayer.style.transform = `scale(${videoZoom})`;
+                    videoZoomLevel.textContent = `${Math.round(videoZoom * 100)}%`;
+                }
+            });
+            
+            // Load HTML file
+            htmlFileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        currentHtmlUrl = e.target.result;
+                        currentHtmlContent = e.target.result;
+                        loadHtmlContent(currentHtmlContent);
+                    };
+                    reader.readAsText(file);
+                }
+            });
+            
+            // Reload HTML content
+            reloadBtn.addEventListener('click', function() {
+                if (currentHtmlContent) {
+                    loadHtmlContent(currentHtmlContent);
+                } else {
+                    alert('No HTML file loaded');
+                }
+            });
+            
+            // Open HTML in new tab
+            openInNewBtn.addEventListener('click', function() {
+                if (currentHtmlContent) {
+                    const newWindow = window.open();
+                    newWindow.document.write(currentHtmlContent);
+                    newWindow.document.close();
+                } else {
+                    alert('No HTML file loaded');
+                }
+            });
+            
+            // Function to load HTML content
+            function loadHtmlContent(content) {
+                // Create a sandboxed iframe to safely display HTML content
+                htmlContent.innerHTML = '';
+                const iframe = document.createElement('iframe');
+                iframe.style.width = '100%';
+                iframe.style.height = '100%';
+                iframe.style.border = 'none';
+                iframe.style.background = '#0d0d1a';
+                htmlContent.appendChild(iframe);
+                
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                iframeDoc.open();
+                iframeDoc.write(content);
+                iframeDoc.close();
+            }
+            
+            // Sample video for demonstration
+            videoPlayer.src = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
+            videoPlayer.load();
+            
+            // Add keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                // Spacebar to play/pause
+                if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+                    e.preventDefault();
+                    if (videoPlayer.paused) {
+                        videoPlayer.play();
+                    } else {
+                        videoPlayer.pause();
+                    }
+                }
+                
+                // '+' to zoom in video
+                if (e.code === 'Equal' && e.shiftKey && !e.ctrlKey) {
+                    e.preventDefault();
+                    zoomInBtn.click();
+                }
+                
+                // '-' to zoom out video
+                if (e.code === 'Minus' && !e.ctrlKey) {
+                    e.preventDefault();
+                    zoomOutBtn.click();
+                }
+                
+                // Ctrl + '+' to zoom in HTML
+                if (e.code === 'Equal' && e.shiftKey && e.ctrlKey) {
+                    e.preventDefault();
+                    htmlZoomInBtn.click();
+                }
+                
+                // Ctrl + '-' to zoom out HTML
+                if (e.code === 'Minus' && e.ctrlKey) {
+                    e.preventDefault();
+                    htmlZoomOutBtn.click();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tower of Hanoi Game</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #f1f1f1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            padding: 20px;
+            transition: filter 0.5s ease;
+        }
+        
+        .container.darkened {
+            filter: brightness(0.7);
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #0f3460;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #4cc9f0, #4361ee);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #b0b0d0;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        
+        .game-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .controls-panel {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border: 1px solid #243b55;
+        }
+        
+        .game-board {
+            flex: 2;
+            min-width: 500px;
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border: 1px solid #243b55;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #4cc9f0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .panel-title i {
+            font-size: 1.3rem;
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #b0b0d0;
+        }
+        
+        .disk-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .slider-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .slider-value {
+            min-width: 50px;
+            text-align: center;
+            font-weight: bold;
+            color: #4cc9f0;
+        }
+        
+        input[type="range"] {
+            flex: 1;
+            height: 10px;
+            -webkit-appearance: none;
+            background: #0f3460;
+            border-radius: 5px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #4361ee;
+            cursor: pointer;
+            border: 2px solid #4cc9f0;
+            box-shadow: 0 0 5px rgba(67, 97, 238, 0.5);
+        }
+        
+        .number-input {
+            width: 80px;
+            padding: 10px;
+            background: #0f3460;
+            border: 2px solid #243b55;
+            border-radius: 8px;
+            color: white;
+            font-size: 1.1rem;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .number-input:focus {
+            outline: none;
+            border-color: #4cc9f0;
+        }
+        
+        .stats-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-box {
+            background: rgba(15, 52, 96, 0.6);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #4361ee;
+        }
+        
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #4cc9f0;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #b0b0d0;
+            margin-top: 5px;
+        }
+        
+        .buttons-container {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 15px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(to right, #4361ee, #3a0ca3);
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .pegs-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-end;
+            height: 400px;
+            margin-top: 20px;
+            padding: 20px 0;
+            position: relative;
+        }
+        
+        .peg-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            width: 200px;
+        }
+        
+        .peg-click-area {
+            width: 180px;
+            height: 400px;
+            position: absolute;
+            cursor: pointer;
+            z-index: 5;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        
+        .peg {
+            width: 20px;
+            height: 350px;
+            background: linear-gradient(to bottom, #3a3a3a, #5a5a5a);
+            border-radius: 10px;
+            position: relative;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .peg::after {
+            content: '';
+            position: absolute;
+            bottom: -30px;
+            width: 150px;
+            height: 30px;
+            background: linear-gradient(to bottom, #3a3a3a, #5a5a5a);
+            border-radius: 8px;
+        }
+        
+        .peg-label {
+            position: absolute;
+            bottom: -60px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #4cc9f0;
+            text-align: center;
+            width: 100%;
+        }
+        
+        .disk {
+            height: 25px;
+            border-radius: 15px;
+            margin-bottom: 4px;
+            z-index: 10;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 5px rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.85rem;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+        
+        .disk.selected {
+            opacity: 0.8;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.7);
+        }
+        
+        .rules-panel {
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border: 1px solid #243b55;
+        }
+        
+        .rules-list {
+            margin-top: 15px;
+            padding-left: 20px;
+        }
+        
+        .rules-list li {
+            margin-bottom: 10px;
+            line-height: 1.5;
+            color: #b0b0d0;
+        }
+        
+        .rules-list li strong {
+            color: #4cc9f0;
+        }
+        
+        .message {
+            text-align: center;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            display: none;
+        }
+        
+        .message.info {
+            background-color: rgba(52, 152, 219, 0.2);
+            border: 1px solid #3498db;
+            color: #3498db;
+            display: block;
+        }
+        
+        /* Confetti and win message styles */
+        #confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            top: 0;
+            opacity: 0;
+        }
+        
+        .win-message-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+            display: none;
+        }
+        
+        .win-message {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+            box-shadow: 0 0 50px rgba(76, 201, 240, 0.5);
+            border: 3px solid #4cc9f0;
+            animation: glow 1.5s infinite alternate;
+            position: relative;
+        }
+        
+        @keyframes glow {
+            from {
+                box-shadow: 0 0 30px rgba(76, 201, 240, 0.5);
+            }
+            to {
+                box-shadow: 0 0 60px rgba(76, 201, 240, 0.8), 0 0 90px rgba(76, 201, 240, 0.4);
+            }
+        }
+        
+        .win-title {
+            font-size: 2.5rem;
+            color: #4cc9f0;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(76, 201, 240, 0.7);
+        }
+        
+        .win-stats {
+            font-size: 1.5rem;
+            margin-bottom: 25px;
+            color: #b0b0d0;
+        }
+        
+        .perfect-solution {
+            color: #4CAF50;
+            font-weight: bold;
+            margin-top: 15px;
+            font-size: 1.3rem;
+        }
+        
+        .continue-btn {
+            background: linear-gradient(to right, #4361ee, #3a0ca3);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+        
+        .continue-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(67, 97, 238, 0.5);
+        }
+        
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.9rem;
+            padding-top: 20px;
+            border-top: 1px solid #243b55;
+            width: 100%;
+        }
+        
+        @media (max-width: 900px) {
+            .game-area {
+                flex-direction: column;
+            }
+            
+            .game-board, .controls-panel {
+                min-width: 100%;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .pegs-container {
+                height: 300px;
+            }
+            
+            .peg {
+                height: 250px;
+            }
+            
+            .peg-click-area {
+                height: 300px;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .pegs-container {
+                height: 250px;
+            }
+            
+            .peg {
+                height: 200px;
+            }
+            
+            .peg-click-area {
+                height: 250px;
+            }
+            
+            .peg-wrapper {
+                width: 120px;
+            }
+            
+            .peg-click-area {
+                width: 110px;
+            }
+            
+            .buttons-container {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .win-message {
+                padding: 20px;
+            }
+            
+            .win-title {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="confetti-container"></div>
+    
+    <div class="win-message-overlay" id="winOverlay">
+        <div class="win-message">
+            <h2 class="win-title"><i class="fas fa-trophy"></i> Congratulations!</h2>
+            <div class="win-stats" id="winStats">
+                <!-- Win stats will be inserted here -->
+            </div>
+            <div id="perfectSolution" class="perfect-solution"></div>
+            <button class="continue-btn" id="continueBtn">
+                <i class="fas fa-play-circle"></i> Continue Playing
+            </button>
+            <p style="margin-top: 20px; color: #8b9bb4; font-size: 0.9rem;">
+                Click anywhere to close this message
+            </p>
+        </div>
+    </div>
+    
+    <div class="container" id="mainContainer">
+        <header>
+            <h1><i class="fas fa-tower"></i> Tower of Hanoi</h1>
+            <p class="subtitle">Move all disks from the first peg to the last peg following the rules. Only one disk can be moved at a time, and a larger disk can never be placed on top of a smaller disk.</p>
+        </header>
+        
+        <div class="game-area">
+            <div class="controls-panel">
+                <h2 class="panel-title"><i class="fas fa-sliders-h"></i> Game Controls</h2>
+                
+                <div class="control-group">
+                    <label for="diskCount"><i class="fas fa-compact-disc"></i> Number of Disks (3-50)</label>
+                    <div class="disk-control">
+                        <div class="slider-container">
+                            <input type="range" id="diskCount" min="3" max="50" value="5" class="slider">
+                            <span class="slider-value" id="diskValue">5</span>
+                        </div>
+                        <input type="number" id="diskInput" class="number-input" min="3" max="50" value="5">
+                    </div>
+                </div>
+                
+                <div class="stats-container">
+                    <div class="stat-box">
+                        <div class="stat-value" id="minMoves">31</div>
+                        <div class="stat-label">Minimum Moves</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="currentMoves">0</div>
+                        <div class="stat-label">Current Moves</div>
+                    </div>
+                </div>
+                
+                <div class="buttons-container">
+                    <button class="btn btn-primary" id="gameControlBtn">
+                        <i class="fas fa-play-circle"></i> Start Game
+                    </button>
+                </div>
+                
+                <div class="message info" id="gameMessage">
+                    Click "Start Game" to begin playing!
+                </div>
+            </div>
+            
+            <div class="game-board">
+                <h2 class="panel-title"><i class="fas fa-gamepad"></i> Game Board</h2>
+                <div class="pegs-container" id="pegsContainer">
+                    <!-- Pegs and disks will be generated here -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="rules-panel">
+            <h2 class="panel-title"><i class="fas fa-book"></i> Tower of Hanoi Rules</h2>
+            <ul class="rules-list">
+                <li><strong>Rule 1:</strong> Only one disk can be moved at a time.</li>
+                <li><strong>Rule 2:</strong> Each move consists of taking the upper disk from one of the stacks and placing it on top of another stack.</li>
+                <li><strong>Rule 3:</strong> No disk may be placed on top of a disk that is smaller than it.</li>
+                <li><strong>Objective:</strong> Move the entire stack of disks from the first peg to the last peg.</li>
+                <li><strong>Minimum moves:</strong> The minimum number of moves required to solve a Tower of Hanoi puzzle is 2<sup>n</sup> - 1, where n is the number of disks.</li>
+            </ul>
+        </div>
+        
+        <footer>
+            <p>Tower of Hanoi Game | Created with HTML, CSS & JavaScript</p>
+        </footer>
+    </div>
+
+    <script>
+        // Game state variables
+        let gameState = {
+            pegs: [],
+            disks: 5,
+            selectedPeg: null,
+            moves: 0,
+            minMoves: 31,
+            isPlaying: false
+        };
+
+        // DOM elements
+        const pegsContainer = document.getElementById('pegsContainer');
+        const diskCountSlider = document.getElementById('diskCount');
+        const diskInput = document.getElementById('diskInput');
+        const diskValue = document.getElementById('diskValue');
+        const minMovesElement = document.getElementById('minMoves');
+        const currentMovesElement = document.getElementById('currentMoves');
+        const gameControlBtn = document.getElementById('gameControlBtn');
+        const gameMessage = document.getElementById('gameMessage');
+        const mainContainer = document.getElementById('mainContainer');
+        const winOverlay = document.getElementById('winOverlay');
+        const winStats = document.getElementById('winStats');
+        const perfectSolution = document.getElementById('perfectSolution');
+        const continueBtn = document.getElementById('continueBtn');
+        const confettiContainer = document.getElementById('confetti-container');
+
+        // Colors for disks
+        const diskColors = [
+            '#FF5252', '#FF4081', '#E040FB', '#7C4DFF', '#536DFE',
+            '#448AFF', '#40C4FF', '#18FFFF', '#64FFDA', '#69F0AE',
+            '#B388FF', '#8C9EFF', '#82B1FF', '#80D8FF', '#84FFFF',
+            '#A7FFEB', '#B9F6CA', '#CCFF90', '#F4FF81', '#FFD180'
+        ];
+
+        // Initialize the game
+        function initGame() {
+            gameState.pegs = [];
+            gameState.selectedPeg = null;
+            gameState.moves = 0;
+            gameState.isPlaying = false;
+            
+            // Get values from input
+            gameState.disks = parseInt(diskInput.value);
+            
+            // Validate disk count
+            if (gameState.disks < 3) gameState.disks = 3;
+            if (gameState.disks > 50) gameState.disks = 50;
+            
+            // Update slider and input to match
+            diskCountSlider.value = gameState.disks;
+            diskInput.value = gameState.disks;
+            
+            // Calculate minimum moves (2^n - 1)
+            gameState.minMoves = Math.pow(2, gameState.disks) - 1;
+            
+            // Update UI
+            updateUI();
+            
+            // Create pegs (always 3 pegs)
+            createPegs();
+            
+            // Create initial disks on first peg
+            createDisks();
+            
+            // Display initial message
+            gameMessage.textContent = "Click 'Start Game' to begin!";
+            gameMessage.className = "message info";
+            
+            // Reset button text
+            gameControlBtn.innerHTML = '<i class="fas fa-play-circle"></i> Start Game';
+            
+            // Hide win overlay if visible
+            hideWinMessage();
+        }
+
+        // Create pegs (always 3 pegs)
+        function createPegs() {
+            pegsContainer.innerHTML = '';
+            
+            for (let i = 0; i < 3; i++) {
+                // Create peg wrapper
+                const pegWrapper = document.createElement('div');
+                pegWrapper.className = 'peg-wrapper';
+                
+                // Create click area for the peg
+                const clickArea = document.createElement('div');
+                clickArea.className = 'peg-click-area';
+                clickArea.dataset.pegIndex = i;
+                
+                // Create peg element
+                const pegElement = document.createElement('div');
+                pegElement.className = 'peg';
+                
+                // Create peg label
+                const pegLabel = document.createElement('div');
+                pegLabel.className = 'peg-label';
+                pegLabel.textContent = `Peg ${i + 1}`;
+                
+                // Add click event for selecting peg
+                clickArea.addEventListener('click', () => handlePegClick(i));
+                
+                // Assemble the peg wrapper
+                pegWrapper.appendChild(clickArea);
+                pegWrapper.appendChild(pegElement);
+                pegWrapper.appendChild(pegLabel);
+                
+                // Add to container
+                pegsContainer.appendChild(pegWrapper);
+                
+                // Initialize empty peg in game state
+                gameState.pegs[i] = [];
+            }
+        }
+
+        // Create disks
+        function createDisks() {
+            // Clear all disks from pegs
+            document.querySelectorAll('.disk').forEach(disk => disk.remove());
+            
+            // Reset game state pegs
+            for (let i = 0; i < 3; i++) {
+                gameState.pegs[i] = [];
+            }
+            
+            // Add disks to first peg
+            const firstPeg = document.querySelector('.peg-wrapper .peg');
+            
+            for (let i = gameState.disks; i > 0; i--) {
+                // Create disk element
+                const diskElement = document.createElement('div');
+                diskElement.className = 'disk';
+                diskElement.dataset.diskSize = i;
+                diskElement.textContent = i;
+                
+                // Set disk color
+                const colorIndex = (i - 1) % diskColors.length;
+                diskElement.style.backgroundColor = diskColors[colorIndex];
+                
+                // Calculate width based on disk size
+                const maxWidth = 180;
+                const minWidth = 40;
+                const width = minWidth + (i - 1) * ((maxWidth - minWidth) / (gameState.disks - 1));
+                diskElement.style.width = `${width}px`;
+                
+                // Add to first peg (visually)
+                firstPeg.appendChild(diskElement);
+                
+                // Add to game state
+                gameState.pegs[0].push(i);
+            }
+        }
+
+        // Handle peg click
+        function handlePegClick(pegIndex) {
+            if (!gameState.isPlaying) {
+                gameMessage.textContent = "Please start the game first!";
+                gameMessage.className = "message info";
+                return;
+            }
+            
+            // If no peg is selected, select this peg if it has disks
+            if (gameState.selectedPeg === null) {
+                if (gameState.pegs[pegIndex].length > 0) {
+                    gameState.selectedPeg = pegIndex;
+                    highlightPeg(pegIndex, true);
+                    highlightTopDisk(pegIndex, true);
+                    gameMessage.textContent = `Selected Peg ${pegIndex + 1}. Now click destination peg.`;
+                    gameMessage.className = "message info";
+                } else {
+                    gameMessage.textContent = "This peg has no disks to select!";
+                    gameMessage.className = "message info";
+                }
+            } 
+            // If a peg is already selected, try to move disk
+            else if (gameState.selectedPeg === pegIndex) {
+                // Deselect the peg
+                gameState.selectedPeg = null;
+                highlightPeg(pegIndex, false);
+                highlightTopDisk(pegIndex, false);
+                gameMessage.textContent = "Selection cleared. Choose a source peg.";
+                gameMessage.className = "message info";
+            } 
+            // Different peg selected - attempt to move disk
+            else {
+                const sourcePeg = gameState.selectedPeg;
+                const destinationPeg = pegIndex;
+                
+                // Check if move is valid
+                if (isValidMove(sourcePeg, destinationPeg)) {
+                    moveDisk(sourcePeg, destinationPeg);
+                } else {
+                    gameMessage.textContent = "Invalid move! You cannot place a larger disk on a smaller one.";
+                    gameMessage.className = "message info";
+                }
+                
+                // Deselect source peg
+                highlightPeg(sourcePeg, false);
+                highlightTopDisk(sourcePeg, false);
+                gameState.selectedPeg = null;
+            }
+        }
+
+        // Check if move is valid
+        function isValidMove(sourcePeg, destinationPeg) {
+            const sourceStack = gameState.pegs[sourcePeg];
+            const destinationStack = gameState.pegs[destinationPeg];
+            
+            // If source peg is empty, invalid move
+            if (sourceStack.length === 0) {
+                return false;
+            }
+            
+            // Get the top disk from source peg
+            const diskToMove = sourceStack[sourceStack.length - 1];
+            
+            // If destination peg is empty, move is valid
+            if (destinationStack.length === 0) {
+                return true;
+            }
+            
+            // Get the top disk from destination peg
+            const topDiskDest = destinationStack[destinationStack.length - 1];
+            
+            // Check if disk to move is smaller than top disk on destination
+            return diskToMove < topDiskDest;
+        }
+
+        // Move disk from source to destination peg
+        function moveDisk(sourcePeg, destinationPeg) {
+            // Remove disk from source peg in game state
+            const disk = gameState.pegs[sourcePeg].pop();
+            
+            // Add disk to destination peg in game state
+            gameState.pegs[destinationPeg].push(disk);
+            
+            // Update moves count
+            gameState.moves++;
+            
+            // Update UI
+            updateUI();
+            
+            // Move disk visually
+            moveDiskVisual(sourcePeg, destinationPeg, disk);
+            
+            // Check if game is won
+            if (checkWin()) {
+                gameState.isPlaying = false;
+                showWinMessage();
+            } else {
+                gameMessage.textContent = `Disk ${disk} moved from Peg ${sourcePeg + 1} to Peg ${destinationPeg + 1}`;
+                gameMessage.className = "message info";
+            }
+        }
+
+        // Move disk visually
+        function moveDiskVisual(sourcePeg, destinationPeg, diskSize) {
+            // Get the disk element from source peg
+            const sourcePegElement = document.querySelectorAll('.peg-wrapper .peg')[sourcePeg];
+            const disks = sourcePegElement.querySelectorAll('.disk');
+            const diskElement = disks[disks.length - 1];
+            
+            // Remove disk from source peg
+            diskElement.remove();
+            
+            // Add disk to destination peg
+            const destPegElement = document.querySelectorAll('.peg-wrapper .peg')[destinationPeg];
+            destPegElement.appendChild(diskElement);
+            
+            // Remove selection styling
+            diskElement.classList.remove('selected');
+        }
+
+        // Highlight peg
+        function highlightPeg(pegIndex, highlight) {
+            const pegWrapper = document.querySelectorAll('.peg-wrapper')[pegIndex];
+            const pegElement = pegWrapper.querySelector('.peg');
+            const clickArea = pegWrapper.querySelector('.peg-click-area');
+            
+            if (highlight) {
+                pegElement.style.background = 'linear-gradient(to bottom, #b0b0b0, #7a7a7a)';
+                pegElement.style.boxShadow = '0 0 15px rgba(76, 201, 240, 0.7)';
+                clickArea.style.boxShadow = 'inset 0 0 0 2px rgba(76, 201, 240, 0.7)';
+                clickArea.style.borderRadius = '10px';
+            } else {
+                pegElement.style.background = 'linear-gradient(to bottom, #8b8b8b, #5a5a5a)';
+                pegElement.style.boxShadow = 'inset 0 0 10px rgba(0, 0, 0, 0.5)';
+                clickArea.style.boxShadow = 'none';
+            }
+        }
+
+        // Highlight top disk on a peg
+        function highlightTopDisk(pegIndex, highlight) {
+            const pegElement = document.querySelectorAll('.peg-wrapper .peg')[pegIndex];
+            const disks = pegElement.querySelectorAll('.disk');
+            
+            if (disks.length > 0) {
+                const topDisk = disks[disks.length - 1];
+                if (highlight) {
+                    topDisk.classList.add('selected');
+                } else {
+                    topDisk.classList.remove('selected');
+                }
+            }
+        }
+
+        // Check if game is won
+        function checkWin() {
+            // Check if last peg has all disks
+            const lastPeg = gameState.pegs[2];
+            return lastPeg.length === gameState.disks;
+        }
+
+        // Update UI elements
+        function updateUI() {
+            // Update disk value displays
+            diskValue.textContent = gameState.disks;
+            
+            // Update min moves
+            minMovesElement.textContent = gameState.minMoves;
+            
+            // Update current moves
+            currentMovesElement.textContent = gameState.moves;
+        }
+
+        // Show win message with confetti
+        function showWinMessage() {
+            let message = `You solved the puzzle in <span style="color:#4cc9f0;font-size:1.8rem;">${gameState.moves}</span> moves.<br>`;
+            message += `Minimum moves required: <span style="color:#4cc9f0;font-size:1.8rem;">${gameState.minMoves}</span>.`;
+            
+            winStats.innerHTML = message;
+            
+            if (gameState.moves === gameState.minMoves) {
+                perfectSolution.innerHTML = "<i class='fas fa-crown'></i> Perfect solution!";
+            } else {
+                perfectSolution.innerHTML = "";
+            }
+            
+            // Darken the game container
+            mainContainer.classList.add('darkened');
+            
+            // Show win overlay
+            winOverlay.style.display = 'flex';
+            
+            // Create confetti
+            createConfetti();
+        }
+
+        // Hide win message
+        function hideWinMessage() {
+            // Remove darkened effect
+            mainContainer.classList.remove('darkened');
+            
+            // Hide win overlay
+            winOverlay.style.display = 'none';
+            
+            // Clear confetti
+            confettiContainer.innerHTML = '';
+            confettiContainer.style.display = 'none';
+        }
+
+        // Create confetti animation
+        function createConfetti() {
+            confettiContainer.innerHTML = '';
+            confettiContainer.style.display = 'block';
+            
+            const colors = ['#FF5252', '#FF4081', '#E040FB', '#7C4DFF', '#536DFE', '#448AFF', '#40C4FF', '#18FFFF', '#64FFDA', '#69F0AE'];
+            
+            for (let i = 0; i < 150; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                
+                // Random properties
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const size = Math.random() * 10 + 5;
+                const left = Math.random() * 100;
+                const animationDuration = Math.random() * 3 + 2;
+                const delay = Math.random() * 5;
+                
+                // Apply styles
+                confetti.style.backgroundColor = color;
+                confetti.style.width = `${size}px`;
+                confetti.style.height = `${size}px`;
+                confetti.style.left = `${left}%`;
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                confetti.style.animation = `fall ${animationDuration}s ease-in ${delay}s forwards`;
+                
+                // Add animation keyframes
+                const style = document.createElement('style');
+                style.innerHTML = `
+                    @keyframes fall {
+                        0% {
+                            top: -20px;
+                            opacity: 1;
+                            transform: translateX(0) rotate(0deg);
+                        }
+                        100% {
+                            top: 100%;
+                            opacity: 0;
+                            transform: translateX(${Math.random() * 100 - 50}px) rotate(${Math.random() * 720}deg);
+                        }
+                    }
+                `;
+                document.head.appendChild(style);
+                
+                confettiContainer.appendChild(confetti);
+            }
+        }
+
+        // Event listeners for disk count controls
+        diskCountSlider.addEventListener('input', function() {
+            const value = parseInt(this.value);
+            diskValue.textContent = value;
+            diskInput.value = value;
+            
+            // Update min moves display
+            minMovesElement.textContent = Math.pow(2, value) - 1;
+            
+            if (gameState.isPlaying) {
+                gameMessage.textContent = "Game in progress. Restart to apply new disk count.";
+                gameMessage.className = "message info";
+            } else {
+                initGame();
+            }
+        });
+
+        diskInput.addEventListener('change', function() {
+            let value = parseInt(this.value);
+            
+            // Validate input
+            if (value < 3) value = 3;
+            if (value > 50) value = 50;
+            
+            this.value = value;
+            diskCountSlider.value = value;
+            diskValue.textContent = value;
+            
+            // Update min moves display
+            minMovesElement.textContent = Math.pow(2, value) - 1;
+            
+            if (gameState.isPlaying) {
+                gameMessage.textContent = "Game in progress. Restart to apply new disk count.";
+                gameMessage.className = "message info";
+            } else {
+                initGame();
+            }
+        });
+
+        // Game control button
+        gameControlBtn.addEventListener('click', function() {
+            if (!gameState.isPlaying) {
+                // Start the game
+                gameState.isPlaying = true;
+                this.innerHTML = '<i class="fas fa-redo-alt"></i> Restart Game';
+                gameMessage.textContent = "Game started! Click a peg with disks to select it, then click destination peg to move.";
+                gameMessage.className = "message info";
+                
+                // Reset moves if it's a fresh start
+                if (gameState.moves === 0) {
+                    gameState.moves = 0;
+                    updateUI();
+                }
+            } else {
+                // Restart the game
+                initGame();
+            }
+        });
+
+        // Continue button and click anywhere to close win message
+        continueBtn.addEventListener('click', hideWinMessage);
+        winOverlay.addEventListener('click', hideWinMessage);
+        
+        // Prevent clicks on win message from closing the overlay
+        document.querySelector('.win-message').addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+
+        // Initialize the game when page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>

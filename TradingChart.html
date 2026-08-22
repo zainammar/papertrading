@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVG Vector Candlestick Chart - Infinite Scroll & Zoom</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #121826;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+        }
+        .header { text-align: center; margin-bottom: 15px; }
+        h1 { margin: 0 0 5px 0; color: #4e95ff; font-size: 24px; }
+        p { margin: 0; color: #8a99ad; font-size: 13px; }
+        
+        .controls {
+            background: #1e222d;
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: 1px solid #2a2e39;
+            margin-bottom: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+        }
+        .control-group { display: flex; align-items: center; gap: 8px; }
+        label { font-size: 13px; color: #94a3b8; font-weight: 600; }
+        select, button {
+            padding: 8px 14px;
+            background: #1e293b;
+            color: #fff;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            outline: none;
+        }
+        select:hover, button:hover { background: #334155; }
+        button.btn-svg { background: #059669; border-color: #10b981; }
+        button.btn-svg:hover { background: #10b981; }
+        button.btn-png { background: #2563eb; border-color: #3b82f6; }
+
+        .chart-container {
+            background: #1e222d;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            border: 1px solid #2a2e39;
+            position: relative;
+            cursor: grab;
+        }
+        .chart-container:active { cursor: grabbing; }
+        svg { background: #131722; border-radius: 4px; display: block; }
+        .grid-line { stroke: #2a2e39; stroke-dasharray: 4,4; stroke-width: 1; }
+        .axis-text { fill: #787b86; font-size: 11px; font-family: sans-serif; }
+        
+        .instructions {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #38bdf8;
+            background: #0c4a6e22;
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid #0284c744;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>SVG Vector Candlestick Chart (Zoom & Infinite Drag)</h1>
+        <p>Binance Live Data • Mouse Drag for Back Data • Scroll Wheel to Zoom</p>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="symbolSelect">Pair:</label>
+            <select id="symbolSelect" onchange="initChart()">
+                <option value="BTCUSDT">BTC/USDT</option>
+                <option value="ETHUSDT">ETH/USDT</option>
+                <option value="BNBUSDT">BNB/USDT</option>
+                <option value="SOLUSDT">SOL/USDT</option>
+                <option value="XRPUSDT">XRP/USDT</option>
+                <option value="DOGEUSDT">DOGE/USDT</option>
+                <option value="ADAUSDT">ADA/USDT</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label for="tfSelect">Timeframe:</label>
+            <select id="tfSelect" onchange="initChart()">
+                <option value="1m">1m</option>
+                <option value="3m">3m</option>
+                <option value="5m" selected>5m</option>
+                <option value="15m">15m</option>
+                <option value="30m">30m</option>
+                <option value="1h">1H</option>
+                <option value="2h">2H</option>
+                <option value="4h">4H</option>
+                <option value="6h">6H</option>
+                <option value="12h">12H</option>
+                <option value="1d">1D</option>
+                <option value="1w">1W</option>
+                <option value="1M">1M</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <button class="btn-svg" onclick="downloadSVG()">📥</button>
+            <button class="btn-png" onclick="downloadPNG()">🖼️ Download PNG</button>
+        </div>
+    </div>
+
+    <div class="chart-container" id="chartBox">
+        <svg id="candlestickSvg" width="960" height="540" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <div class="instructions">
+        💡 **اشارہ:** چارٹ کو دائیں/بائیں ڈریگ (Drag) کر کے پچھلا ڈیٹا دیکھیں، اور زوم ان/آؤٹ کے لیے ماؤس کا ویل (Wheel) گھمائیں۔
+    </div>
+
+    <script>
+        const width = 960, height = 540;
+        const margin = { top: 35, right: 75, bottom: 40, left: 20 };
+        const chartWidth = width - margin.left - margin.right;
+        const chartHeight = height - margin.top - margin.bottom;
+
+        let candlesData = [];
+        let wsSocket = null;
+        
+        // Pan & Zoom Variables
+        let visibleCandlesCount = 60; // کتنی کینڈلز ایک وقت میں نظر آئیں گی
+        let offsetIndex = 0;          // پیچھے جانے کے لیے آف سیٹ
+        let isDragging = false;
+        let startX = 0;
+        let isLoadingMore = false;
+
+        async function initChart() {
+            const symbol = document.getElementById('symbolSelect').value;
+            const timeframe = document.getElementById('tfSelect').value;
+            
+            offsetIndex = 0;
+            visibleCandlesCount = 60;
+
+            if (wsSocket) wsSocket.close();
+
+            try {
+                // Fetch Initial 500 Historical Candles from Binance
+                const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${timeframe}&limit=500`);
+                const rawData = await res.json();
+                
+                candlesData = rawData.map(d => ({
+                    time: d[0],
+                    open: parseFloat(d[1]),
+                    high: parseFloat(d[2]),
+                    low: parseFloat(d[3]),
+                    close: parseFloat(d[4])
+                }));
+
+                drawCurrentView();
+                connectWebSocket(symbol, timeframe);
+            } catch (err) {
+                console.error("Binance API Error:", err);
+            }
+        }
+
+        async function fetchMoreHistoricalData() {
+            if (isLoadingMore || candlesData.length === 0) return;
+            isLoadingMore = true;
+
+            const symbol = document.getElementById('symbolSelect').value;
+            const timeframe = document.getElementById('tfSelect').value;
+            const firstCandleTime = candlesData[0].time;
+
+            try {
+                // Fetch older candles before the earliest one we have
+                const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${timeframe}&limit=500&endTime=${firstCandleTime - 1}`);
+                const rawData = await res.json();
+                
+                if (rawData.length > 0) {
+                    const olderCandles = rawData.map(d => ({
+                        time: d[0],
+                        open: parseFloat(d[1]),
+                        high: parseFloat(d[2]),
+                        low: parseFloat(d[3]),
+                        close: parseFloat(d[4])
+                    }));
+
+                    candlesData = [...olderCandles, ...candlesData];
+                }
+            } catch (err) {
+                console.error("Error fetching more historical data:", err);
+            } finally {
+                isLoadingMore = false;
+            }
+        }
+
+        function connectWebSocket(symbol, timeframe) {
+            const streamSymbol = symbol.toLowerCase();
+            const wsUrl = `wss://stream.binance.com:9443/ws/${streamSymbol}@kline_${timeframe}`;
+            
+            wsSocket = new WebSocket(wsUrl);
+
+            wsSocket.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.e === 'kline') {
+                    const k = data.k;
+                    const candle = {
+                        time: k.t,
+                        open: parseFloat(k.o),
+                        high: parseFloat(k.h),
+                        low: parseFloat(k.l),
+                        close: parseFloat(k.c)
+                    };
+
+                    const lastCandle = candlesData[candlesData.length - 1];
+                    if (lastCandle && lastCandle.time === candle.time) {
+                        candlesData[candlesData.length - 1] = candle;
+                    } else {
+                        candlesData.push(candle);
+                    }
+
+                    drawCurrentView();
+                }
+            };
+        }
+
+        function drawCurrentView() {
+            if (candlesData.length === 0) return;
+
+            // Ensure offset limits
+            const maxOffset = Math.max(0, candlesData.length - visibleCandlesCount);
+            offsetIndex = Math.max(0, Math.min(offsetIndex, maxOffset));
+
+            const startIndex = candlesData.length - visibleCandlesCount - offsetIndex;
+            const endIndex = candlesData.length - offsetIndex;
+
+            const visibleSlice = candlesData.slice(Math.max(0, startIndex), Math.max(0, endIndex));
+            
+            const symbol = document.getElementById('symbolSelect').value;
+            const tfDisplay = document.getElementById('tfSelect').selectedOptions[0].text;
+            
+            renderSVG(visibleSlice, symbol, tfDisplay);
+
+            // Fetch more back data if user scrolled near the oldest candle
+            if (startIndex <= 20 && !isLoadingMore) {
+                fetchMoreHistoricalData();
+            }
+        }
+
+        function renderSVG(candles, symbol, tfDisplay) {
+            const svg = document.getElementById('candlestickSvg');
+            svg.innerHTML = '';
+
+            if (!candles || candles.length === 0) return;
+
+            const minPrice = Math.min(...candles.map(c => c.low));
+            const maxPrice = Math.max(...candles.map(c => c.high));
+            const pricePadding = (maxPrice - minPrice) * 0.05 || 1;
+            const yMin = minPrice - pricePadding;
+            const yMax = maxPrice + pricePadding;
+
+            const scaleY = (price) => margin.top + chartHeight - ((price - yMin) / (yMax - yMin)) * chartHeight;
+
+            // 1. Background
+            const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            bg.setAttribute("width", width); bg.setAttribute("height", height);
+            bg.setAttribute("fill", "#131722");
+            svg.appendChild(bg);
+
+            // 2. Title Inside SVG
+            const title = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            title.setAttribute("x", margin.left + 10);
+            title.setAttribute("y", margin.top - 12);
+            title.setAttribute("fill", "#d1d4dc");
+            title.setAttribute("font-size", "15");
+            title.setAttribute("font-weight", "bold");
+            
+            const lastClose = candles[candles.length - 1].close;
+            title.textContent = `${symbol} • ${tfDisplay} • Price: ${lastClose < 1 ? lastClose.toFixed(4) : lastClose.toFixed(2)}`;
+            svg.appendChild(title);
+
+            // 3. Gridlines & Axis
+            const gridCount = 6;
+            for(let i = 0; i <= gridCount; i++) {
+                let p = yMin + ((yMax - yMin) / gridCount) * i;
+                let yPos = scaleY(p);
+
+                let line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("x1", margin.left); line.setAttribute("y1", yPos);
+                line.setAttribute("x2", width - margin.right); line.setAttribute("y2", yPos);
+                line.setAttribute("class", "grid-line");
+                svg.appendChild(line);
+
+                let txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                txt.setAttribute("x", width - margin.right + 10); txt.setAttribute("y", yPos + 4);
+                txt.setAttribute("class", "axis-text");
+                txt.textContent = p < 1 ? p.toFixed(4) : p.toFixed(2);
+                svg.appendChild(txt);
+            }
+
+            // 4. Vector Candlesticks Rendering
+            const candleGap = chartWidth / candles.length;
+            const candleWidth = candleGap * 0.70;
+
+            candles.forEach((c, idx) => {
+                const x = margin.left + idx * candleGap + (candleGap / 2);
+                const isBullish = c.close >= c.open;
+                const color = isBullish ? "#089981" : "#f23645";
+
+                const yOpen = scaleY(c.open);
+                const yClose = scaleY(c.close);
+                const yHigh = scaleY(c.high);
+                const yLow = scaleY(c.low);
+
+                // Wick
+                const wick = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                wick.setAttribute("x1", x); wick.setAttribute("y1", yHigh);
+                wick.setAttribute("x2", x); wick.setAttribute("y2", yLow);
+                wick.setAttribute("stroke", color); wick.setAttribute("stroke-width", "1.5");
+                svg.appendChild(wick);
+
+                // Body
+                const bodyY = Math.min(yOpen, yClose);
+                const bodyHeight = Math.max(Math.abs(yClose - yOpen), 1.5);
+
+                const body = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                body.setAttribute("x", x - candleWidth / 2);
+                body.setAttribute("y", bodyY);
+                body.setAttribute("width", candleWidth);
+                body.setAttribute("height", bodyHeight);
+                body.setAttribute("fill", color);
+                body.setAttribute("rx", "0");
+                svg.appendChild(body);
+            });
+        }
+
+        // --- Mouse Drag and Zoom Handlers ---
+        const chartBox = document.getElementById('chartBox');
+
+        chartBox.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            startX = e.clientX;
+        });
+
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        chartBox.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const dx = e.clientX - startX;
+            const threshold = 12; // sensitivity
+            
+            if (Math.abs(dx) > threshold) {
+                if (dx > 0) {
+                    // Dragged Right -> Move to Back Data
+                    offsetIndex += Math.floor(dx / threshold);
+                } else {
+                    // Dragged Left -> Move to Recent Data
+                    offsetIndex += Math.ceil(dx / threshold);
+                }
+                startX = e.clientX;
+                drawCurrentView();
+            }
+        });
+
+        chartBox.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (e.deltaY < 0) {
+                // Zoom In
+                visibleCandlesCount = Math.max(15, visibleCandlesCount - 5);
+            } else {
+                // Zoom Out
+                visibleCandlesCount = Math.min(200, visibleCandlesCount + 5);
+            }
+            drawCurrentView();
+        });
+
+        // Download Functions
+        function downloadSVG() {
+            const svgEl = document.getElementById('candlestickSvg');
+            const serializer = new XMLSerializer();
+            let source = serializer.serializeToString(svgEl);
+
+            if(!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
+                source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+            }
+
+            const symbol = document.getElementById('symbolSelect').value;
+            const tf = document.getElementById('tfSelect').value;
+
+            const blob = new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + source], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Vector_Candlestick_${symbol}_${tf}_${Date.now()}.svg`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadPNG() {
+            const svgEl = document.getElementById('candlestickSvg');
+            const serializer = new XMLSerializer();
+            const svgString = serializer.serializeToString(svgEl);
+            const img = new Image();
+            const svgBlob = new Blob([svgString], {type: 'image/svg+xml;charset=utf-8'});
+            const url = URL.createObjectURL(svgBlob);
+
+            const symbol = document.getElementById('symbolSelect').value;
+            const tf = document.getElementById('tfSelect').value;
+
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                canvas.width = width * 2;
+                canvas.height = height * 2;
+                const ctx = canvas.getContext('2d');
+                ctx.scale(2, 2);
+                ctx.drawImage(img, 0, 0);
+
+                const pngUrl = canvas.toDataURL('image/png');
+                const a = document.createElement('a');
+                a.href = pngUrl;
+                a.download = `Candlestick_${symbol}_${tf}_${Date.now()}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            };
+            img.src = url;
+        }
+
+        initChart();
+    </script>
+</body>
+</html>
